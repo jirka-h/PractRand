@@ -5501,10 +5501,19 @@ void PractRand::Tests::NearSeq3::handle_excess_sizes(long si, long hw, Word *dat
 		si += 1;
 	}
 }
+//GCC-style function attributes; MSVC rejects them, and they are performance hints
+//only, so they vanish there.
+#if defined(_MSC_VER)
+#define NS3_ATTR_COLD_NOINLINE
+#define NS3_ATTR_ALWAYS_INLINE
+#else
+#define NS3_ATTR_COLD_NOINLINE __attribute__((cold, noinline))
+#define NS3_ATTR_ALWAYS_INLINE __attribute__((always_inline))
+#endif
 //-log P(X <= hw) for X ~ Binomial(n, 1/2), computed in the log domain.  std::lgamma would write
 //the global signgam from several test threads at once, so log C(n, hw) is a sum of logs.  It is
 //kept out of line, away from the scoring function's hot path.
-__attribute__((cold, noinline)) static double neg_log_binomial_half_cdf(long n, long hw) {
+static NS3_ATTR_COLD_NOINLINE double neg_log_binomial_half_cdf(long n, long hw) {
 	double log_pdf = -static_cast<double>(n) * std::log(2.0);
 	for (long i = 1; i <= hw; i++) {
 		log_pdf += std::log(static_cast<double>(n - hw + i) / static_cast<double>(i));
@@ -5521,7 +5530,8 @@ __attribute__((cold, noinline)) static double neg_log_binomial_half_cdf(long n, 
 static double ns3_ln_gamma_positive(double a) {
 	// std::lgamma writes the global signgam, which several test threads could do at once;
 	// lgamma_r is the thread-safe form (POSIX).  a > 0 in all uses here.
-#if defined(_MSC_VER)
+	// MSVC has no lgamma_r at all, and MinGW headers may not declare it.
+#if defined(_MSC_VER) || defined(__MINGW32__) || defined(__MINGW64__)
 	return std::lgamma(a);
 #else
 	int sign = 0;
@@ -5624,7 +5634,7 @@ static PractRand::TestResult ns3_skewed_result(std::string name, double score, d
 	return PractRand::TestResult(name, normal, suspicion, PractRand::TestResult::TYPE_BAD_S, weight);
 }
 //GCC stopped inlining this into NearSeq3's pair loops once it gained the zero check.
-__attribute__((always_inline)) inline
+NS3_ATTR_ALWAYS_INLINE inline
 double PractRand::Tests::NearSeq3::_basic_hw_scoring_function(std::vector<double> &pdf, std::vector<double> &cdf, long hw) {
 	if (hw >= pdf.size()) hw = ((pdf.size() - 1) << 1) - hw;
 	//get_hamming_weight_chances() stores 0 for a chance below 2^-1000, where std::log would
@@ -5819,7 +5829,12 @@ long PractRand::Tests::NearSeq3::PerSizeData::do_scoring(ScoringData &data, bool
 		// to score, so the score stays 0.  The range's width is tested rather than its variance,
 		// because cdf[T] - cdf[T-1] can round a hair away from pdf[T].  The variance of a one-weight
 		// range then comes out near 1e-30 instead of 0, and the scale would blow up.
-		if (threshold - filter_threshold >= 2 && count > 0) {
+		// The range also carries nothing when the threshold has sunk below the table's resolution:
+		// get_hamming_weight_chances() stores 0 for any chance below 2^-1000, so on input whose
+		// blocks carry a constant low Hamming weight the threshold cascades into that region,
+		// 1/(cdf[threshold] - filter_rate) goes infinite and every p below would go NaN, which
+		// reached RNG_test as a "garbage p-value" abort.
+		if (threshold - filter_threshold >= 2 && count > 0 && (cdf[threshold] - filter_rate) > 0.0) {
 			double biased_scale = 1.0 / std::sqrt(biased_mean_sqr);
 			for (long i = 0; i < count; i++) {
 				long hw = hw_core[i];
