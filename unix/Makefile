@@ -31,32 +31,11 @@ endif
 
 all: $(TARGETS)
 
-SRC_OBJS = \
-	math.o \
-	non_uniform.o \
-	platform_specifics.o \
-	rand.o \
-	sha2.o \
-	test_batteries.o \
-	tests.o \
-	RNGs/arbee.o \
-	RNGs/chacha.o \
-	RNGs/efiix.o \
-	RNGs/hc256.o \
-	RNGs/isaac.o \
-	RNGs/jsf.o \
-	RNGs/mt19937.o \
-	RNGs/rarns.o \
-	RNGs/salsa.o \
-	RNGs/sfc.o \
-	RNGs/sha2_based_pool.o \
-	RNGs/trivium.o \
-	RNGs/xsm.o \
-	RNGs/other/fibonacci.o \
-	RNGs/other/indirection.o \
-	RNGs/other/mult.o \
-	RNGs/other/simple.o \
-	RNGs/other/transform.o
+# Wildcards instead of an explicit file list: upstream adds, removes and
+# renames sources between releases without a build system, so an explicit
+# list broke on the 0.95 -> 0.96 transition (tests.cpp split, RNGs moved).
+SRC_CPPS = $(wildcard $(SRC)/*.cpp $(SRC)/RNGs/*.cpp $(SRC)/RNGs/other/*.cpp)
+SRC_OBJS = $(patsubst $(SRC)/%.cpp,%.o,$(SRC_CPPS))
 
 LIB_OBJS = \
 	$(addprefix $(SRC)/,$(SRC_OBJS))
