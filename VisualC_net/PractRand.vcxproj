@@ -28,23 +28,23 @@
     <ConfigurationType>StaticLibrary</ConfigurationType>
     <CharacterSet>Unicode</CharacterSet>
     <WholeProgramOptimization>true</WholeProgramOptimization>
-    <PlatformToolset>v120</PlatformToolset>
+    <PlatformToolset>v145</PlatformToolset>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'" Label="Configuration">
     <ConfigurationType>StaticLibrary</ConfigurationType>
     <CharacterSet>Unicode</CharacterSet>
     <WholeProgramOptimization>true</WholeProgramOptimization>
-    <PlatformToolset>v120</PlatformToolset>
+    <PlatformToolset>v145</PlatformToolset>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'" Label="Configuration">
     <ConfigurationType>StaticLibrary</ConfigurationType>
     <CharacterSet>Unicode</CharacterSet>
-    <PlatformToolset>v120</PlatformToolset>
+    <PlatformToolset>v145</PlatformToolset>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'" Label="Configuration">
     <ConfigurationType>StaticLibrary</ConfigurationType>
     <CharacterSet>Unicode</CharacterSet>
-    <PlatformToolset>v120</PlatformToolset>
+    <PlatformToolset>v145</PlatformToolset>
   </PropertyGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
   <ImportGroup Label="ExtensionSettings">
@@ -172,17 +172,18 @@
     <ClCompile Include="..\src\rand.cpp" />
     <ClCompile Include="..\src\RNGs\arbee.cpp" />
     <ClCompile Include="..\src\RNGs\chacha.cpp" />
+    <ClCompile Include="..\src\RNGs\mrc.cpp" />
+    <ClCompile Include="..\src\RNGs\mrsf.cpp" />
     <ClCompile Include="..\src\RNGs\salsa.cpp" />
     <ClCompile Include="..\src\RNGs\sfc.cpp" />
     <ClCompile Include="..\src\RNGs\sha2_based_pool.cpp" />
     <ClCompile Include="..\src\RNGs\trivium.cpp" />
-    <ClCompile Include="..\src\RNGs\xsm.cpp" />
     <ClCompile Include="..\src\sha2.cpp" />
     <ClCompile Include="..\src\RNGs\efiix.cpp" />
     <ClCompile Include="..\src\RNGs\hc256.cpp" />
     <ClCompile Include="..\src\RNGs\isaac.cpp" />
     <ClCompile Include="..\src\RNGs\jsf.cpp" />
-    <ClCompile Include="..\src\RNGs\mt19937.cpp" />
+    <ClCompile Include="..\src\xbg_helpers.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="..\include\PractRand\config.h" />
@@ -195,25 +196,26 @@
     <ClInclude Include="..\include\PractRand\RNGs\efiix32x384.h" />
     <ClInclude Include="..\include\PractRand\RNGs\efiix64x384.h" />
     <ClInclude Include="..\include\PractRand\RNGs\efiix8x384.h" />
+    <ClInclude Include="..\include\PractRand\RNGs\mrc16.h" />
+    <ClInclude Include="..\include\PractRand\RNGs\mrc32.h" />
+    <ClInclude Include="..\include\PractRand\RNGs\mrc64.h" />
+    <ClInclude Include="..\include\PractRand\RNGs\mrsf32.h" />
+    <ClInclude Include="..\include\PractRand\RNGs\mrsf64.h" />
     <ClInclude Include="..\include\PractRand\RNGs\salsa.h" />
     <ClInclude Include="..\include\PractRand\RNGs\sfc16.h" />
     <ClInclude Include="..\include\PractRand\RNGs\sfc32.h" />
     <ClInclude Include="..\include\PractRand\RNGs\sfc64.h" />
     <ClInclude Include="..\include\PractRand\RNGs\sha2_based_pool.h" />
     <ClInclude Include="..\include\PractRand\RNGs\trivium.h" />
-    <ClInclude Include="..\include\PractRand\RNGs\xsm32.h" />
-    <ClInclude Include="..\include\PractRand\RNGs\xsm64.h" />
     <ClInclude Include="..\include\PractRand_full.h" />
     <ClInclude Include="..\include\PractRand\rng_basics.h" />
     <ClInclude Include="..\include\PractRand\rng_helpers.h" />
-    <ClInclude Include="..\include\PractRand\rng_internals.h" />
     <ClInclude Include="..\include\PractRand\sha2.h" />
     <ClInclude Include="..\include\PractRand\RNGs\hc256.h" />
     <ClInclude Include="..\include\PractRand\RNGs\isaac32x256.h" />
     <ClInclude Include="..\include\PractRand\RNGs\isaac64x256.h" />
     <ClInclude Include="..\include\PractRand\RNGs\jsf32.h" />
     <ClInclude Include="..\include\PractRand\RNGs\jsf64.h" />
-    <ClInclude Include="..\include\PractRand\RNGs\mt19937.h" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">

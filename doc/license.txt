@@ -35,23 +35,24 @@ patents covering any part of them:
 	for any use."
 	The implementation included is my own.  
 
-	xsm* was written by myself, incorporating some ideas from svfuerst on 
-	usenet comp.lang.asm.x86, and is public domain.  
-
 	salsa: From the eSTREAM project page: "My policy is that Salsa20 is 
 	free for everyone to use. I am not aware of any patents or patent 
 	applications covering Salsa20. I will update the ECRYPT Stream Cipher 
 	project when necessary."
 	see also: http://cr.yp.to/snuffle/ip.pdf
 	The implementation included is my own.  
-	
-	chacha: I believe the author intended this to be covered under the 
-	same license as salsa, but unfortunately I can't find any explicit 
-	statement to that effect.  I think he hasn't gotten around to it 
-	yet.  If the IP situation is important to you, use Salsa instead 
-	just in case.  They have identical interfaces and features so that 
-	should be no issue.  
+
+	chacha: So far as I can tell, chacha's situation is identical to 
+	that of salsa above.  
 	The implementation included is my own.  
+
+	sha2_based_pool was designed and coded by myself, based upon the 
+	SHA-2 algorithm, which is patented by the United States, but 
+	released under a royalty-free license.  
+
+	mrsf* was designed and coded by myself, and is public domain.  
+
+	mrc* was designed and coded by myself, and is public domain.  
 
 The "NotRecommended" / "other" RNGs included in the full version... are 
 more numerous and less important - they are intended for comparison 

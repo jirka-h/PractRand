@@ -1,6 +1,9 @@
 namespace PractRand {
+	namespace Internals { namespace XBG_helpers { class BitMatrix; } }
 	namespace Tests {
 		//class BitMatrix;
+
+
 		class BRank : public TestBaseclass {
 		public:
 			BRank(
@@ -19,7 +22,7 @@ namespace PractRand {
 
 			//partially complete matrix:
 			void finish_matrix();
-			BitMatrix *in_progress;
+			Internals::XBG_helpers::BitMatrix *in_progress;
 			Uint64 blocks_in_progress;
 			Uint64 blocks_needed;
 
@@ -63,7 +66,7 @@ namespace PractRand {
 			Uint64 saved_time;
 
 			//partially complete matrix:
-			BitMatrix *in_progress;
+			Internals::XBG_helpers::BitMatrix *in_progress;
 			Uint32 blocks_in_progress;
 			int size_index;//which PerSize is active atm?
 

@@ -14,7 +14,7 @@ namespace PractRand {
 				bool is_state_bad() const;
 			public:
 				Uint32 raw32();
-				void seed(Uint64 s);
+				void seed(Uint64 seed_low, Uint64 seed_high = 0);
 				void seed_fast(Uint64 s);
 				void seed(vRNG *seeder_rng);
 				void seed(Uint32 seed1, Uint32 seed2, Uint32 seed3, Uint32 seed4);//custom seeding
@@ -26,7 +26,7 @@ namespace PractRand {
 		namespace Polymorphic {
 			class jsf32 : public vRNG32 {
 				PRACTRAND__POLYMORPHIC_RNG_BASICS_H(jsf32)
-				void seed(Uint64 s);
+				void seed(Uint64 seed_low, Uint64 seed_high = 0);
 				void seed_fast(Uint64 s);
 			};
 		}
