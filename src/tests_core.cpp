@@ -3057,7 +3057,7 @@ PractRand::Tests::FPF::FPF(int stride_bits_L2_ , int sig_bits_ , int exp_bits_ )
 	if (sig_bits > MAX_SIG_BITS) issue_error();
 	if (exp_bits > 6) issue_error();
 	for (int i = 0; i <= 32; i++) {
-		Uint32 x = i, y = 1 << i;
+		Uint32 x = i, y = 1LL << i;
 		if (x >= 32) { x = 32; y = 0; }
 		if (count_low_zeroes32(y) != x) issue_error("count_low_zeroes32 behaving incorrectly");
 	}
@@ -3125,7 +3125,7 @@ void PractRand::Tests::FPF::get_results(std::vector<TestResult> &results) {
 				else ebits = sig_bits;
 				int bins = 1<<ebits;
 				double truncated_expected = expected * std::pow(.5, double(ebits));
-				for (int x = 0; x < bins; x++) if (intra_counts[x]) if (intra_counts[x]) over_raw += intra_counts[x] * std::log(intra_counts[x] / truncated_expected);
+				for (int x = 0; x < bins; x++) if (intra_counts[x]) over_raw += intra_counts[x] * std::log(intra_counts[x] / truncated_expected);
 				over_bins += bins;
 				if (ebits < 3) continue; // too few distinct values show up in calibration data
 				double raw = g_test(bins, &intra_probs[0], &intra_counts[0]);
@@ -3265,7 +3265,9 @@ void PractRand::Tests::FPF::test_blocks(TestBlock *data, int numblocks) {
 			long stride32 = 1 << (stride_bits_L2 - 5);
 			long max = numblocks * (TestBlock::SIZE / 4) - 1;
 			const unsigned long inv_sig_bits = 32 - sig_bits;
-			for (long i = blocks_tested ? -1 : 0; i < max; i += stride32) {
+			//The previous call stopped one word short of its end (max).  Only with a 32-bit stride did
+			//that word start a sample, which this call reads at index -1.
+			for (long i = (blocks_tested && stride32 == 1) ? -1 : 0; i < max; i += stride32) {
 				Uint32 cur = data->as32[i];
 				unsigned long e = count_low_zeroes32(cur);
 				if (e < inv_sig_bits) {

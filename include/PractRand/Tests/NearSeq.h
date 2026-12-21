@@ -232,6 +232,7 @@ namespace PractRand {
 				Uint32 total_pairs;
 				Uint16 count;
 				Uint16 flushed;
+				Sint16 core_count;
 				double score_hw_pre;
 				double score_hw_post;
 				double score_hw_core;

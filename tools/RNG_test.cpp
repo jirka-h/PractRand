@@ -1098,11 +1098,18 @@ int main(int argc, char **argv) {
 
 	seed_low = known_good.raw32();//128 bit space, as that's what the interface accepts, but 32 bit random value so that by default it's not too onerous to record/compare/whatever the value by hand
 	seed_high = 0;
-	if (seed_str && !(rng->get_flags() & PractRand::RNGs::FLAG::SEEDING_UNSUPPORTED)) {
-		if (!interpret_seed(seed_str, seed_low, seed_high)) {
+	if (seed_str && !interpret_seed(seed_str, seed_low, seed_high)) {
+		if (!(rng->get_flags() & PractRand::RNGs::FLAG::SEEDING_UNSUPPORTED)) {
 			std::printf("\"%s\" is not a valid 128 bit hexadecimal seed\n", seed_str);
 			std::exit(0);
 		}
+		// An RNG that can't be seeded, such as stdin, accepts any string as its seed.  The seed
+		// still goes to known_good, which some tests draw on, so that a rerun repeats every result.
+		PractRand::RNGs::Raw::arbee hash;
+		hash.add_entropy_N(seed_str, std::strlen(seed_str));
+		hash.flush_buffers();
+		seed_low = hash.raw64();
+		seed_high = hash.raw64();
 	}
 	known_good.seed(seed_low, seed_high);//it's possible the RNG uses the same algorithm as the known good RNG, but if so it's a very good algorithm anyway, and this doesn't matter much
 
