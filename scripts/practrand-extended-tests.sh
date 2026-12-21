@@ -7,15 +7,18 @@
 #
 # Usage: [BIN_DIR=...] [LEN=...] [EXT_LEN=...] [TE=...] [VALGRIND=...] ./scripts/practrand-extended-tests.sh
 #   BIN_DIR   directory with the practrand tools; default: <repo>/build then <repo>/bin
-#   LEN       core battery test length   (default 512M, must be a power of two)
-#   EXT_LEN   expanded battery length    (default 1G, must be a power of two)
+#   LEN       core battery test length   (default 512M; digits plus one of K, M, G;
+#             the count must be a power of two, validated before anything runs)
+#   EXT_LEN   expanded battery length    (default 1G, same format)
 #   TE        expanded battery level     (default 1)
 #   VALGRIND  run the valgrind smoke test when valgrind is available (default 1)
 #
-# A check passes only if the run exits 0, never aborted with "garbage
-# p-value", printed its final checkpoint at the requested -tlmax, and shows
-# FAIL verdicts exactly when they are expected.  Good RNGs must show none,
-# negative controls must show them.
+# The negative:constant-low-weight control also needs python3 (skipped when
+# absent).  A check passes only if the run exits 0, never aborted with
+# "garbage p-value", printed its final checkpoint at the requested -tlmax
+# (expected-fail checks may stop at their first catastrophically failed
+# checkpoint instead), shows no FAIL or VERY SUSPICIOUS verdicts when
+# passing, and shows FAIL verdicts when expected to fail.
 
 set -u
 
@@ -32,12 +35,15 @@ for b in "$T" "$O"; do
 	[ -n "$BIN_DIR" ] && [ -x "$b" ] || { echo "FATAL: $b not found or not executable (build via unix/Makefile or set BIN_DIR)"; exit 2; }
 done
 
+command -v awk >/dev/null 2>&1 || { echo "FATAL: awk is required (length validation)"; exit 2; }
+
 LEN=${LEN:-512M}
 EXT_LEN=${EXT_LEN:-1G}
 TE=${TE:-1}
 VALGRIND=${VALGRIND:-1}
 
-# exponent N of a byte length like 512M -> 29 (power-of-two count required)
+# exponent N of a byte length like 512M -> 29; the numeric part must be a
+# power of two (round-and-verify, not floating-point equality)
 len_exp() {
 	local n=$1
 	local num=${n%[KMG]}
@@ -47,8 +53,22 @@ len_exp() {
 		K) u=10 ;; M) u=20 ;; G) u=30 ;;
 		*) return 1 ;;
 	esac
-	awk -v n="$num" -v u="$u" 'BEGIN{e=u+log(n)/log(2); if (e == int(e) && e > 0) printf "%d", e; else exit 1}'
+	awk -v n="$num" -v u="$u" 'BEGIN{
+		e = int(u + log(n) / log(2) + 0.5)
+		v = 1
+		for (i = 0; i < e - u; i++) v *= 2
+		if (v == n && e >= u) { printf "%d", e; exit 0 }
+		exit 1
+	}' || return 1
+	return 0
 }
+
+for v in LEN EXT_LEN; do
+	if ! len_exp "${!v}"; then
+		echo "FATAL: $v=${!v} is not a valid length (digits plus one of K/M/G, power-of-two count)"
+		exit 2
+	fi
+done
 
 WORK=$(mktemp -d /tmp/practrand-extended.XXXXXX)
 trap 'rm -rf "$WORK"' EXIT
@@ -63,10 +83,12 @@ run_check() {
 	"$@" >"$log" 2>&1
 	rc=$?
 	if grep -q "garbage p-value" "$log"; then
-		echo "   FAIL (garbage p-value abort)"; FAILED=1; return
+		echo "   FAIL (garbage p-value abort)"; FAILED=1
+		sed 's/^/     /' "$log" | tail -5; return
 	fi
 	if [ "$rc" -ne 0 ]; then
-		echo "   FAIL (exit code $rc)"; FAILED=1; return
+		echo "   FAIL (exit code $rc)"; FAILED=1
+		sed 's/^/     /' "$log" | tail -5; return
 	fi
 	tok=$(grep -aoE '2\^[0-9]+ bytes' "$log" | tail -1)
 	got=${tok%% bytes*}; got=${got#2^}
@@ -78,23 +100,26 @@ run_check() {
 			echo "   FAIL (bad length spec $lenstr)"; FAILED=1; return
 		fi
 		if [ -z "$got" ] || [ "$got" != "$exp" ]; then
-			echo "   FAIL (stopped at 2^${got:-none} bytes, expected 2^$exp)"; FAILED=1; return
+			echo "   FAIL (stopped at 2^${got:-none} bytes, expected 2^$exp)"; FAILED=1
+			sed 's/^/     /' "$log" | tail -5; return
 		fi
-		if grep -q "FAIL" "$log"; then
-			echo "   FAIL (unexpected FAIL verdicts)"; FAILED=1
-		else
-			echo "   PASS"
+		if grep -qE "FAIL|VERY SUSPICIOUS" "$log"; then
+			echo "   FAIL (unexpected FAIL/VERY SUSPICIOUS verdicts)"; FAILED=1
+			sed 's/^/     /' "$log" | grep -aE "anomalies|SUSPICIOUS|FAIL" | tail -3; return
 		fi
+		echo "   PASS"
 	else
 		# a negative control may stop early at its first catastrophically
 		# failed checkpoint; it just has to FAIL cleanly with no garbage
 		if [ -z "$got" ]; then
-			echo "   FAIL (no checkpoint reached)"; FAILED=1; return
+			echo "   FAIL (no checkpoint reached)"; FAILED=1
+			sed 's/^/     /' "$log" | tail -5; return
 		fi
 		if grep -q "FAIL" "$log"; then
 			echo "   PASS (fails as expected)"
 		else
 			echo "   FAIL (expected FAIL verdicts)"; FAILED=1
+			sed 's/^/     /' "$log" | tail -5; return
 		fi
 	fi
 	sed 's/^/     /' "$log" | grep -aE "anomalies|FAIL" | tail -2
@@ -114,9 +139,10 @@ run_check "core:hc256" pass 256M "$T" hc256 -tlmax 256M -seed 1
 # 2. new 0.96 expression syntax
 run_check "core:expression" pass 64M "$T" "xor(jsf32,AddToSeed(jsf32,1))" -tlmax 64M -seed 1
 
-# 3. pipe path (RNG_output stderr silenced: it reports the expected EPIPE
-#    when RNG_test exits at -tlmax first; inf lets LEN grow past any fixed size)
-run_check "pipe:stdin32" pass "$LEN" bash -c '"$0" jsf64 inf 2>/dev/null | "$1" stdin32 -tlmax "$2"' "$O" "$T" "$LEN"
+# 3. pipe path; the inf producer never runs short of data no matter LEN, and
+#    with inf it prints no short-write notice on exit, so its stderr is left
+#    unsilenced (startup errors stay visible in the log)
+run_check "pipe:stdin32" pass "$LEN" bash -c '"$0" jsf64 inf | "$1" stdin32 -tlmax "$2"' "$O" "$T" "$LEN"
 
 # 4. expanded battery on a good RNG (NS3/DC7/LBGP backport validation)
 run_check "expanded:jsf64:-te $TE" pass "$EXT_LEN" "$T" jsf64 -te "$TE" -tlmax "$EXT_LEN" -seed 1
@@ -130,28 +156,54 @@ run_check "core:jsf64:-multithreaded" pass "$LEN" "$T" jsf64 -tlmax "$LEN" -mult
 # 7. negative controls: must FAIL cleanly, no garbage p-value
 run_check "negative:xorshift64" fail 256M "$T" xorshift64 -tlmax 256M
 run_check "negative:piped-xorshift64-expanded" fail 256M \
-	bash -c '"$0" xorshift64 inf 2>/dev/null | "$1" stdin32 -te 1 -tlmax 256M' "$O" "$T"
+	bash -c '"$0" xorshift64 inf | "$1" stdin32 -te 1 -tlmax 256M' "$O" "$T"
 run_check "negative:all-zero-input" fail 256M \
 	bash -c 'head -c 268435456 /dev/zero | "$0" stdin64 -tlmax 256M' "$T"
-run_check "negative:constant-low-weight" fail 256M \
-	bash -c 'python3 -c "
-import sys
+# 7d. constant low-weight input drives the NS3 threshold cascade into the
+# subnormal-CDF region (the guard added for the "garbage p-value" abort);
+# weights of 200-220 per 256-byte block, with variation, so the threshold
+# rests in the region while samples keep qualifying.  -tlmax_only keeps
+# end_on_failure from cutting the run at the first catastrophic checkpoint,
+# long before the cascade reaches the region.
+if command -v python3 >/dev/null 2>&1; then
+	run_check "negative:constant-low-weight" fail 256M \
+		bash -c 'python3 -c "
+import sys, random
+r = random.Random(1)
 w = bytearray(512)
-for i in range(100): w[(i * 41 + 7) % 4096 // 8] |= 1 << ((i * 41 + 7) % 8)
+for blk in range(2):
+    bits = r.sample(range(2048), r.randint(200, 220))
+    for b in bits:
+        w[blk * 256 + b // 8] |= 1 << (b % 8)
 sys.stdout.buffer.write(w * 524288)
-" | "$0" stdin64 -te 1 -tlmax 256M' "$T"
+" | "$0" stdin64 -te 1 -tlmaxonly -tlmax 256M' "$T"
+else
+	echo "== negative:constant-low-weight SKIP (python3 not available)"
+fi
 
 # 8. repeatability of piped runs with -seed: identical seeded data through a
-#    real pipe must give byte-identical final checkpoints (time lines stripped;
-#    earlier checkpoints may differ in count with machine speed)
+#    real pipe must give byte-identical final checkpoints (time lines
+#    stripped; earlier checkpoints may differ in count with machine speed).
+#    Both runs must individually reach a clean 64M checkpoint first.
+rep_ok=1
 for i in 1 2; do
-	"$O" sfc64 67108864 1 2>/dev/null | "$T" stdin32 -tlmax 64M -te 1 -seed 42 2>&1 \
-		| grep -av "time=" | awk '/^rng=/{block=""} {block = block $0 ORS} END{printf "%s", block}' > "$WORK/rep$i"
+	"$O" sfc64 67108864 1 2>/dev/null | "$T" stdin32 -tlmax 64M -te 1 -seed 42 > "$WORK/rep$i.full" 2>&1
+	rc=${PIPESTATUS[1]}
+	if [ "$rc" -ne 0 ] || grep -q "garbage p-value" "$WORK/rep$i.full" \
+		|| ! grep -aq '2\^26 bytes' "$WORK/rep$i.full"; then
+		echo "== repeatability:piped+seed    FAIL (run $i: exit $rc, no clean 64M checkpoint)"
+		sed 's/^/     /' "$WORK/rep$i.full" | tail -5
+		FAILED=1; rep_ok=0; break
+	fi
+	grep -av "time=" "$WORK/rep$i.full" \
+		| awk '/^rng=/{block=""} {block = block $0 ORS} END{printf "%s", block}' > "$WORK/rep$i"
 done
-if cmp -s "$WORK/rep1" "$WORK/rep2"; then
-	echo "== repeatability:piped+seed    PASS (identical final checkpoint)"
-else
-	echo "== repeatability:piped+seed    FAIL"; FAILED=1
+if [ "$rep_ok" = 1 ]; then
+	if cmp -s "$WORK/rep1" "$WORK/rep2"; then
+		echo "== repeatability:piped+seed    PASS (identical final checkpoint)"
+	else
+		echo "== repeatability:piped+seed    FAIL"; FAILED=1
+	fi
 fi
 
 # 9. valgrind smoke (optional)
