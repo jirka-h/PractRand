@@ -246,6 +246,9 @@ namespace PractRand {
 				double skew_hw_both;
 				double skew_hw_core;
 				double skew_pd_both;
+				// twice the summed covariances between the hw:both terms of adjacent samples,
+				// each already decayed from its partner's epoch to this one
+				double pair_cov_hw_both;
 			};
 			struct PerSizeData {
 				Sint32 threshold;//inclusive
@@ -266,11 +269,39 @@ namespace PractRand {
 				std::vector<Sint32> hw_pre_;
 				std::vector<Sint32> hw_post;
 
+				/*
+				When two stored samples are adjacent in the stream, each one's core is a
+				half of the other one's double-width block.  Both cores were selected for
+				low weight, so their hw:both terms are correlated, and that covariance
+				joins hw:both's variance.
+
+				A sample's link records the core weight of each adjacent partner (-1 for
+				none) and the epoch at which that partner was scored (-1 while it's still
+				held).  A partner that is still held sits in the next or previous slot.
+				*/
+				struct PairLink {
+					Sint32 prev_core;
+					Sint32 prev_epoch;
+					Sint32 next_core;
+					Sint32 next_epoch;
+					PairLink() : prev_core(-1), prev_epoch(-1), next_core(-1), next_epoch(-1) {}
+				};
+				std::vector<PairLink> pair_links;
+				/// expected hw:both term given one half's weight, by weight, filled on demand
+				std::vector<double> pair_g;
+				/// stream position, in words, of the current test_blocks() call's first block
+				const Word *stream_base;
+				Sint64 stream_base_index;
+				/// stream position of the last stored sample
+				Sint64 last_pos;
+
 				//double running_score_core;
 				void tighten_threshold();
 				void handle_sample(long weight, Word *position);
 				long do_scoring(ScoringData &data, bool filter);
 			};
+			/// how much each tightening of the threshold discounts the scores before it
+			static double step_mult();
 			static double _basic_hw_scoring_function(std::vector<double> &pdf, std::vector<double> &cdf, long hw);
 			PerSizeData per_size_data[NUM_SIZES];
 			void handle_excess_sizes(long si, long weight, Word *ptr);
