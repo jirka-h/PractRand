@@ -5829,12 +5829,17 @@ long PractRand::Tests::NearSeq3::PerSizeData::do_scoring(ScoringData &data, bool
 		// to score, so the score stays 0.  The range's width is tested rather than its variance,
 		// because cdf[T] - cdf[T-1] can round a hair away from pdf[T].  The variance of a one-weight
 		// range then comes out near 1e-30 instead of 0, and the scale would blow up.
-		// The range also carries nothing when the threshold has sunk below the table's resolution:
-		// get_hamming_weight_chances() stores 0 for any chance below 2^-1000, so on input whose
-		// blocks carry a constant low Hamming weight the threshold cascades into that region,
-		// 1/(cdf[threshold] - filter_rate) goes infinite and every p below would go NaN, which
-		// reached RNG_test as a "garbage p-value" abort.
-		if (threshold - filter_threshold >= 2 && count > 0 && (cdf[threshold] - filter_rate) > 0.0) {
+		// The range also carries nothing when the threshold has sunk below the table's usable
+		// resolution: get_hamming_weight_chances() stores subnormal doubles down to about 2^-1074,
+		// so on input whose blocks carry a constant low Hamming weight the threshold cascade can
+		// rest on a subnormal cdf[threshold]; its reciprocal then overflows to infinity and every
+		// p below would go NaN, which reached RNG_test as a "garbage p-value" abort.  A denominator
+		// below 2^-1000 is treated as unusable even when its reciprocal happens to stay finite:
+		// at that point the renormalized range is noise.  The biased_mean_sqr check is
+		// belt-and-suspenders and also rejects a NaN from any path above.
+		if (threshold - filter_threshold >= 2 && count > 0
+			&& (cdf[threshold] - filter_rate) >= std::ldexp(1.0, -1000)
+			&& biased_mean_sqr > 0.0) {
 			double biased_scale = 1.0 / std::sqrt(biased_mean_sqr);
 			for (long i = 0; i < count; i++) {
 				long hw = hw_core[i];
