@@ -52,10 +52,10 @@ bash -c "practrand-RNG_output xorshift64 inf | openssl enc -e -aes-256-ctr -K $(
   it passes any statistical test.  Note that this hides statistical flaws only:
   the 64 bit state of xorshift64 still limits the entropy of the stream.
 
-bash -c "(\time practrand-RNG_output hc256 $(bc <<< 4*2^30)) | (\time practrand-RNG_test stdin32 -tlmax 4G -multithreaded)"
+bash -c "(\\time practrand-RNG_output hc256 $(bc <<< 4*2^30)) | (\\time practrand-RNG_test stdin32 -tlmax 4G -multithreaded)"
   Collecting performance data to test first 4GiB of HC-256 RNG using the
-  multithreaded test.  Requires the external /usr/bin/time (the \time escape
-  bypasses the bash keyword) and bc.
+  multithreaded test.  Requires the external /usr/bin/time (the \\time
+  escape bypasses the bash keyword) and bc.
 
 
 
