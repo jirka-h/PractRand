@@ -403,8 +403,9 @@ void find_test_distributions() {
 	std::map<std::string, std::map<Uint64, SampleSet> > data;
 	Uint64 next_checkpoint = 1;
 	enum { LARGEST_SIZE_L2 = 36 };
-	enum { CHUNKY_L2 = 49 - (LARGEST_SIZE_L2 >= 34) ? LARGEST_SIZE_L2 + 4 : LARGEST_SIZE_L2 / 2 + 21 };
-	enum { CHUNKY = 1 << CHUNKY_L2 };
+	enum { CHUNKY_L2 = (49 - (LARGEST_SIZE_L2 >= 34)) ? LARGEST_SIZE_L2 + 4 : LARGEST_SIZE_L2 / 2 + 21 };
+	// 1 << 40 overflows int, which g++ rejects in an enum initializer, so shift in 64 bits
+	const Uint64 CHUNKY = 1ull << CHUNKY_L2;
 	for (Uint64 n = 0; n <= 1ull << 30; n++) {
 		if (n == next_checkpoint) {
 			if (next_checkpoint < CHUNKY) next_checkpoint <<= 1; else next_checkpoint += CHUNKY;
