@@ -5933,7 +5933,7 @@ void PractRand::Tests::NearSeq3::get_results(std::vector<TestResult> &results) {
 			results.push_back(TestResult("NS3[" + sis + ":hw:core]" + history_string, score_hw_core, -math_normaldist_to_suspicion(score_hw_core), TestResult::TYPE_BAD_S, 0.2 / std::sqrt(1.0 + si)));
 			//results.push_back(TestResult("NS3[" + sis + ":hw:post]" + history_string, score_hw_post, -math_normaldist_to_suspicion(score_hw_post), TestResult::TYPE_BAD_S, 0.05 / std::sqrt(1.0 + si)));
 			results.push_back(TestResult("NS3[" + sis + ":hw:both]" + history_string, score_hw_both, -math_normaldist_to_suspicion(score_hw_both), TestResult::TYPE_BAD_S, 0.5 / std::sqrt(1.0 + si)));
-			results.push_back(TestResult("NS3[" + sis + ":hw:all-]" + history_string, (score_hw_both + 0.5 * score_hw_core) / std::sqrt(1.25), -math_normaldist_to_suspicion(score_hw_both + 0.5 * score_hw_core) / std::sqrt(1.25), TestResult::TYPE_BAD_S, 0.2 / std::sqrt(1.0 + si)));
+			results.push_back(TestResult("NS3[" + sis + ":hw:all-]" + history_string, (score_hw_both + 0.5 * score_hw_core) / std::sqrt(1.25), -math_normaldist_to_suspicion((score_hw_both + 0.5 * score_hw_core) / std::sqrt(1.25)), TestResult::TYPE_BAD_S, 0.2 / std::sqrt(1.0 + si)));
 
 			if (!pd_variance) continue;
 			history_string = "";// "{" + std::to_string(psd.old_thresholds.size()) + /*"," + std::to_string(long(pd_variance)) +*/ "}";
