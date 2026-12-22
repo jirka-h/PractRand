@@ -1,4 +1,5 @@
 [EXAMPLES]
+.nf
 practrand-RNG_test stdin </dev/urandom
   Test quality of random numbers produced by Linux's kernel urandom RNG
 
@@ -59,3 +60,4 @@ bash -c "(\\time practrand-RNG_output hc256 $(bc <<< 4*2^30)) | (\\time practran
 
 
 
+.fi
