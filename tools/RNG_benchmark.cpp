@@ -34,7 +34,7 @@
 
 #ifdef _MSC_VER
 #include <intrin.h>
-#else
+#elif defined __GNUC__ && (defined __i386__ || defined __x86_64__)
 #include <x86intrin.h>
 #endif
 using namespace PractRand;

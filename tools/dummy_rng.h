@@ -14,7 +14,7 @@ Actually, I change this all the time to whatever I'm looking at the moment - I s
 
 */
 
-#if defined __GNUC__
+#if defined __GNUC__ && (defined __i386__ || defined __x86_64__)
 #include <x86intrin.h>
 #endif
 
