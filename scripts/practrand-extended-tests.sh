@@ -18,7 +18,7 @@
 # "garbage p-value", printed its final checkpoint at the requested -tlmax
 # (expected-fail checks may stop at their first catastrophically failed
 # checkpoint instead), shows no FAIL or VERY SUSPICIOUS verdicts when
-# passing, and shows FAIL verdicts when expected to fail.
+# passing, and shows FAIL or VERY SUSPICIOUS verdicts when expected to fail.
 
 set -u
 
@@ -60,7 +60,7 @@ len_exp() {
 	awk -v n="$num" -v u="$u" 'BEGIN{
 		if (n <= 0 || n != n || n + n == n || n > 2^53) exit 1
 		e = int(u + log(n) / log(2) + 0.5)
-		if (e - u > 40) exit 1
+		if (e > 63) exit 1
 		v = 1
 		for (i = 0; i < e - u; i++) v *= 2
 		if (v == n && e >= u) { printf "%d", e; exit 0 }
@@ -96,6 +96,10 @@ run_check() {
 		echo "   FAIL (exit code $rc)"; FAILED=1
 		sed 's/^/     /' "$log" | tail -5; return
 	fi
+	if grep -q "error reading from file" "$log"; then
+		echo "   FAIL (stream ended early; producer died?)"; FAILED=1
+		sed 's/^/     /' "$log" | tail -5; return
+	fi
 	tok=$(grep -aoE '2\^[0-9]+ bytes' "$log" | tail -1)
 	got=${tok%% bytes*}; got=${got#2^}
 	if [ "$expect" = pass ]; then
@@ -121,10 +125,6 @@ run_check() {
 			echo "   FAIL (no checkpoint reached)"; FAILED=1
 			sed 's/^/     /' "$log" | tail -5; return
 		fi
-		if grep -q "error reading from file" "$log"; then
-			echo "   FAIL (stream ended early; producer died?)"; FAILED=1
-			sed 's/^/     /' "$log" | tail -5; return
-		fi
 		if grep -qE "FAIL|VERY SUSPICIOUS" "$log"; then
 			echo "   PASS (fails as expected)"
 		else
@@ -132,7 +132,7 @@ run_check() {
 			sed 's/^/     /' "$log" | tail -5; return
 		fi
 	fi
-	sed 's/^/     /' "$log" | grep -aiE "anomalies|suspicious|fail" | tail -2
+	sed 's/^/     /' "$log" | grep -aE "anomalies|SUSPICIOUS|FAIL" | tail -2
 }
 
 echo "PractRand extended test suite"
@@ -152,9 +152,11 @@ run_check "core:expression" pass 64M "$T" "xor(jsf32,AddToSeed(jsf32,1))" -tlmax
 # 3. pipe path; the inf producer never runs short of data no matter LEN, and
 #    with inf it prints no short-write notice on exit, so its stderr is left
 #    unsilenced (startup errors stay visible in the log).  The producer is
-#    seeded so a mid-band verdict blip is deterministic, not a machine-speed
-#    flake.
-run_check "pipe:stdin32" pass "$LEN" bash -c '"$0" jsf64 inf 1 | "$1" stdin32 -tlmax "$2"' "$O" "$T" "$LEN"
+#    seeded (RNG_output autoseeds a fresh entropy stream when the seed is
+#    omitted, which made any verdict blip nondeterministic) with a seed
+#    distinct from the other jsf64 checks so a seed-1-specific flaw cannot
+#    hide behind three identical streams.
+run_check "pipe:stdin32" pass "$LEN" bash -c '"$0" jsf64 inf 7 | "$1" stdin32 -tlmax "$2"' "$O" "$T" "$LEN"
 
 # 4. expanded battery on a good RNG (NS3/DC7/LBGP backport validation)
 run_check "expanded:jsf64:-te $TE" pass "$EXT_LEN" "$T" jsf64 -te "$TE" -tlmax "$EXT_LEN" -seed 1
@@ -165,12 +167,15 @@ run_check "expanded:jsf64:-te 20 -multithreaded" pass 256M "$T" jsf64 -te 20 -mu
 # 6. core battery, multithreaded
 run_check "core:jsf64:-multithreaded" pass "$LEN" "$T" jsf64 -tlmax "$LEN" -multithreaded -seed 3
 
-# 7. negative controls: must FAIL cleanly, no garbage p-value
-run_check "negative:xorshift64" fail 256M "$T" xorshift64 -tlmax 256M
+# 7. negative controls: must FAIL cleanly, no garbage p-value; every RNG_test
+#    gets a -seed and piped producers are seeded so the printed verdict lines
+#    are reproducible run to run (without -seed the internal known_good RNG
+#    autoseeds and the expanded battery's classify128to8 output changes)
+run_check "negative:xorshift64" fail 256M "$T" xorshift64 -tlmax 256M -seed 6
 run_check "negative:piped-xorshift64-expanded" fail 256M \
-	bash -c '"$0" xorshift64 inf | "$1" stdin32 -te 1 -tlmax 256M' "$O" "$T"
+	bash -c '"$0" xorshift64 inf 6 | "$1" stdin32 -te 1 -tlmax 256M -seed 6' "$O" "$T"
 run_check "negative:all-zero-input" fail 256M \
-	bash -c 'head -c 268435456 /dev/zero | "$0" stdin64 -tlmax 256M' "$T"
+	bash -c 'head -c 268435456 /dev/zero | "$0" stdin64 -tlmax 256M -seed 9' "$T"
 # 7d. constant low-weight input drives the NS3 threshold cascade into the
 # subnormal-CDF region (the guard added for the "garbage p-value" abort).
 # Every 256-byte window weighs 216 bits (216 one-bit bytes then 40 zero
@@ -183,7 +188,10 @@ run_check "negative:all-zero-input" fail 256M \
 # first catastrophic checkpoint, so the guard-rejected sizes are exercised
 # at full length.  Validated both ways: with the guard stack reverted this
 # control aborts with garbage p-value, with the guard it runs the full
-# 256M with clean FAIL verdicts.
+# 256M with clean FAIL verdicts.  The 216/40 periodicity gives the small
+# sizes (si 0-2) only two or three distinct aligned window weights, so their
+# core ranges end TYPE_UNKNOWN on this input; accept-path coverage at those
+# sizes comes from the good-RNG expanded checks.
 if command -v python3 >/dev/null 2>&1; then
 	run_check "negative:constant-low-weight" fail 256M \
 		bash -c 'python3 -c "
@@ -191,7 +199,7 @@ import sys
 w = bytearray(256)
 for i in range(216): w[i] = 1
 sys.stdout.buffer.write(w * 1048576)
-" | "$0" stdin64 -te 1 -tlmaxonly -tlmax 256M' "$T"
+" | "$0" stdin64 -te 1 -tlmaxonly -tlmax 256M -seed 8' "$T"
 else
 	echo "== negative:constant-low-weight SKIP (python3 not available)"
 fi
@@ -204,15 +212,23 @@ rep_ok=1
 for i in 1 2; do
 	"$O" sfc64 67108864 1 2>/dev/null | "$T" stdin32 -tlmax 64M -te 1 -seed 42 > "$WORK/rep$i.full" 2>&1
 	rc=${PIPESTATUS[1]}
-	if [ "$rc" -ne 0 ] || grep -q "garbage p-value" "$WORK/rep$i.full" \
-		|| ! grep -aq '2\^26 bytes' "$WORK/rep$i.full" \
-		|| grep -aqE "FAIL|VERY SUSPICIOUS" "$WORK/rep$i.full"; then
+	if [ "$rc" -ne 0 ] || ! grep -aq '2\^26 bytes' "$WORK/rep$i.full" \
+		|| grep -aq "garbage p-value" "$WORK/rep$i.full"; then
 		echo "== repeatability:piped+seed    FAIL (run $i: exit $rc, no clean 64M checkpoint)"
 		sed 's/^/     /' "$WORK/rep$i.full" | tail -5
 		FAILED=1; rep_ok=0; break
 	fi
 	grep -av "time=" "$WORK/rep$i.full" \
 		| awk '/^rng=/{block=""} {block = block $0 ORS} END{printf "%s", block}' > "$WORK/rep$i"
+	# the verdict gate runs on the extracted final-checkpoint block only:
+	# it is always displayed, while which EARLY checkpoints print depends on
+	# machine speed (the default 2-second display gate), so grepping the
+	# whole log would make this check machine-dependent
+	if grep -aqE "FAIL|VERY SUSPICIOUS" "$WORK/rep$i"; then
+		echo "== repeatability:piped+seed    FAIL (run $i: unclean 64M checkpoint: FAIL/VERY SUSPICIOUS verdicts)"
+		sed 's/^/     /' "$WORK/rep$i" | tail -5
+		FAILED=1; rep_ok=0; break
+	fi
 done
 if [ "$rep_ok" = 1 ]; then
 	if cmp -s "$WORK/rep1" "$WORK/rep2"; then
