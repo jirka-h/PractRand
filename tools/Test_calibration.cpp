@@ -924,8 +924,8 @@ void compare_bernoulli_distribution_calculations() {
 		if (i) {
 			p /= i; p *= num_bits + 1 - i;
 		}
-		int tmp_exp; p = std::frexpl(p, &tmp_exp); exponent += tmp_exp;
-		long double tmp_p = 0; if (exponent > -1070) tmp_p = std::ldexpl(p, exponent);
+		int tmp_exp; p = std::frexp(p, &tmp_exp); exponent += tmp_exp;
+		long double tmp_p = 0; if (exponent > -1070) tmp_p = std::ldexp(p, exponent);
 		long double new_cdf = prev_cdf + tmp_p;
 
 		double norm = (i - mean) * delta;
