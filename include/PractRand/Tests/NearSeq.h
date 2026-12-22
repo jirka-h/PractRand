@@ -65,6 +65,9 @@ namespace PractRand {
 
 			virtual void test_blocks(TestBlock *data, int numblocks);
 		};
+
+
+
 		class NearSeq2 : public TestBaseclass {
 		protected:
 			typedef Uint64 Word;
@@ -145,31 +148,34 @@ namespace PractRand {
 			Uint8 *lookup_table3;//hdist -> bin
 
 			Sint8 lookup1(Word value) const {
+				using namespace PractRand::Internals;
 #pragma GCC diagnostic push
 #pragma GCC diagnostic ignored "-Wshift-count-overflow"
-				if (BITS_PER_BLOCK < WORD_BITS) value &= (1 << BITS_PER_BLOCK) - 1;
+				if (BITS_PER_BLOCK < WORD_BITS) value &= Word((1ull << BITS_PER_BLOCK) - 1);
 #pragma GCC diagnostic pop
 				if (BITS_PER_BLOCK <= MAX_LOOKUP_L2) return lookup_table1[value];
-				else if (BITS_PER_BLOCK <= 16) return lookup_table1[count_bits16(value)];
-				else if (BITS_PER_BLOCK <= 32) return lookup_table1[count_bits32(value)];
-				else return lookup_table1[count_bits64(value)];
+				else if (BITS_PER_BLOCK <= 16) return lookup_table1[count_ones16(value)];
+				else if (BITS_PER_BLOCK <= 32) return lookup_table1[count_ones32(value)];
+				else return lookup_table1[count_ones64(value)];
 			}
 			Sint32 _lookup1(Word value) const {
+				using namespace PractRand::Internals;
 				if (BITS_PER_BLOCK <= MAX_LOOKUP_L2) return lookup_table1[value];
-				else if (BITS_PER_BLOCK <= 16) return lookup_table1[count_bits16(value)];
-				else if (BITS_PER_BLOCK <= 32) return lookup_table1[count_bits32(value)];
-				else return lookup_table1[count_bits64(value)];
+				else if (BITS_PER_BLOCK <= 16) return lookup_table1[count_ones16(value)];
+				else if (BITS_PER_BLOCK <= 32) return lookup_table1[count_ones32(value)];
+				else return lookup_table1[count_ones64(value)];
 			}
 			Uint32 _lookup2(Word value) const {
+				using namespace PractRand::Internals;
 				if (BITS_PER_BLOCK <= MAX_LOOKUP_L2) return lookup_table2[value];
-				else if (BITS_PER_BLOCK <= 16) return lookup_table2[count_bits16(value)];
-				else if (BITS_PER_BLOCK <= 32) return lookup_table2[count_bits32(value)];
-				else return lookup_table2[count_bits64(value)];
+				else if (BITS_PER_BLOCK <= 16) return lookup_table2[count_ones16(value)];
+				else if (BITS_PER_BLOCK <= 32) return lookup_table2[count_ones32(value)];
+				else return lookup_table2[count_ones64(value)];
 			}
 			void analyze_block(Word block_value, long &bucket, int bucket_bit, long &hdist) const {
 #pragma GCC diagnostic push
 #pragma GCC diagnostic ignored "-Wshift-count-overflow"
-				if (BITS_PER_BLOCK < WORD_BITS) block_value &= (1 << BITS_PER_BLOCK) - 1;
+				if (BITS_PER_BLOCK < WORD_BITS) block_value &= Word((1ull << BITS_PER_BLOCK) - 1);
 #pragma GCC diagnostic pop
 				bucket |= (_lookup1(block_value) & 1) << bucket_bit;
 				hdist += _lookup2(block_value);
@@ -178,13 +184,217 @@ namespace PractRand {
 			bool is_word_bad(Word word) const;
 			bool is_core_bad(const Word *core) const;
 			void core_analysis(const Word *core, int &index, int &ham) const;//only call on valid cores
-			void count_bits_distribution(Word bits, Uint64 *counts, int num = WORD_BITS);
+			void count_ones_distribution(Word bits, Uint64 *counts, int num = WORD_BITS);
 		public:
 			NearSeq2();
 			virtual void init(PractRand::RNGs::vRNG *known_good);
 			virtual void deinit();
 			virtual std::string get_name() const;
 			virtual void get_results(std::vector<TestResult> &results);
+
+			virtual void test_blocks(TestBlock *data, int numblocks);
+		};
+		class NearSeq3 : public TestBaseclass {
+				/*
+					NEWEST PLAN:
+						look for aligned blocks of 64,128,256,512,etc bits that have unusually low hamming weights
+						unusual defined as 1/1K, 1/1M, 1/1B, etc
+							but there is no value to (much) less than the best available rarity, is there?
+						for the last ~64 such blocks, record the preceding block and following block
+							actually, might as well just stop once the max is reached?
+						record & test the hamming distance distribution among preceding & following blocks
+							not a chi-squared (or equivalent) test - the events we're looking for will be too low likelyhood
+								do something like what we did for BRank
+							theoretically, using the same block more than twice biases the results, and we use them a LOT more than twice eventually
+								but in practice I think we can ignore that, so long as the number of times used is less than the dimensionality, which has a minimum of 64
+						ideally also checking the hamming distance distribution among center blocks, but what it should be is too hard to figure out
+
+					DONE:
+						this idea was significantly more actionable than prior ones
+						still need to support larger block sizes - it's currently capping out at 512 bytes, could up that to 8KB without too much work
+						but there's not a lot of point
+						could also look at the number of cores meeting the tightest threshold too?
+
+					*/
+			typedef Uint64 Word;
+
+			enum {
+				BITS_PER_WORD = sizeof(Word) * 8,
+				NUM_SIZES = 7,
+				BUNCH_SIZE = 2048,
+				DUMP_ALL_ON_THRESHOLD_CHANGE = 0,
+				THRESHOLD_TIGHTENING_FRACTION = 500,//out of 1,000
+			};
+			//Uint32 current_thresholds[NUM_SIZES];
+			//Uint32 partial_counts[NUM_SIZES];
+			struct ScoringData {
+				Uint32 threshold;
+				Uint32 total_pairs;
+				Uint16 count;
+				Uint16 flushed;
+				Sint16 core_count;
+				double score_hw_pre;
+				double score_hw_post;
+				double score_hw_core;
+				double score_hw_both;
+				double score_pd_pre;
+				double score_pd_post;
+				//double score_pd_core;
+				double score_pd_both;
+				// count times the per-sample skewness, which is the third cumulant in units of
+				// the per-sample variance
+				double skew_hw_both;
+				double skew_hw_core;
+				double skew_pd_both;
+				// twice the summed covariances between the hw:both terms of adjacent samples,
+				// each already decayed from its partner's epoch to this one
+				double pair_cov_hw_both;
+			};
+			struct PerSizeData {
+				Sint32 threshold;//inclusive
+				Sint32 count;
+				Sint32 max_count;//should be some function of block size... possibly quite large for block size 1
+				Uint32 num_bits;
+				Uint32 partial_hw;
+				Uint8 size_index;
+				bool even;
+				//bool warmup_needed;//not used for anything smaller than 1 KB
+
+				std::vector<ScoringData> old_thresholds;
+
+				std::vector<Word> raw_core;
+				std::vector<Word> raw_pre_;
+				std::vector<Word> raw_post;
+				std::vector<Sint32> hw_core;
+				std::vector<Sint32> hw_pre_;
+				std::vector<Sint32> hw_post;
+
+				/*
+				When two stored samples are adjacent in the stream, each one's core is a
+				half of the other one's double-width block.  Both cores were selected for
+				low weight, so their hw:both terms are correlated, and that covariance
+				joins hw:both's variance.
+
+				A sample's link records the core weight of each adjacent partner (-1 for
+				none) and the epoch at which that partner was scored (-1 while it's still
+				held).  A partner that is still held sits in the next or previous slot.
+				*/
+				struct PairLink {
+					Sint32 prev_core;
+					Sint32 prev_epoch;
+					Sint32 next_core;
+					Sint32 next_epoch;
+					PairLink() : prev_core(-1), prev_epoch(-1), next_core(-1), next_epoch(-1) {}
+				};
+				std::vector<PairLink> pair_links;
+				/// expected hw:both term given one half's weight, by weight, filled on demand
+				std::vector<double> pair_g;
+				/// stream position, in words, of the current test_blocks() call's first block
+				const Word *stream_base;
+				Sint64 stream_base_index;
+				/// stream position of the last stored sample
+				Sint64 last_pos;
+
+				//double running_score_core;
+				void tighten_threshold();
+				void handle_sample(long weight, Word *position);
+				long do_scoring(ScoringData &data, bool filter);
+			};
+			/// how much each tightening of the threshold discounts the scores before it
+			static double step_mult();
+			static double _basic_hw_scoring_function(std::vector<double> &pdf, std::vector<double> &cdf, long hw);
+			PerSizeData per_size_data[NUM_SIZES];
+			void handle_excess_sizes(long si, long weight, Word *ptr);
+
+		public:
+			NearSeq3();
+			~NearSeq3();
+			virtual void init(PractRand::RNGs::vRNG *known_good);
+			virtual void deinit();
+			virtual std::string get_name() const;
+			virtual void get_results(std::vector<TestResult> &results);
+			//int get_blocks_to_repeat() const;
+
+			virtual void test_blocks(TestBlock *data, int numblocks);
+		};
+
+		/*class NLHWE : public TestBaseclass {
+			typedef Uint64 Word;
+			typedef Uint8 Category;
+			typedef Uint16 Position;
+			enum { WINDOW_SIZE = 32768, WORDS_PER_BLOCK_L2 = 1, NUM_CATS = 3 + sizeof(Word)+WORDS_PER_BLOCK_L2 + 0 };
+			long warmup;
+			//Word history_window[WINDOW_SIZE];
+			Category history_cats[WINDOW_SIZE * ];
+			Position prior_occurance[WINDOW_SIZE];
+			Uint64 count_cats[NUM_CATS];
+			Position last_occurance[NUM_CATS];
+
+			Uint64 total_in_window;
+			Category block_to_category(Word *block);
+		public:
+			NLHWE();
+			//~NLHWE();
+			virtual void init(PractRand::RNGs::vRNG *known_good);
+			//virtual void deinit();
+			virtual std::string get_name() const;
+			virtual void get_results(std::vector<TestResult> &results);
+
+			virtual void test_blocks(TestBlock *data, int numblocks);
+		};*/
+
+		class LHWSCN : public TestBaseclass {//low-hamming-weight sequence correlation, N-level
+			typedef Uint64 Word;//do not change, it's kinda hardwired to 64 bits words
+			typedef Uint16 Classification;
+			typedef Uint16 Index;
+			//enum { WINDOW_SIZE = 32768, WORDS_PER_BLOCK_L2 = 1, NUM_CATS = 3 + sizeof(Word)+WORDS_PER_BLOCK_L2 + 0 };
+			enum {
+				WORD_BITS_L2 = 6,//do not change
+				BLOCK_BITS_L2 = TestBlock::SIZE_L2 + 3,
+				SAMPLES_KEPT = 1024, 
+				MAX_MINIMUM_LEVEL = BLOCK_BITS_L2 - WORD_BITS_L2,// 1 KB
+				MAX_LEVELS = 8 + MAX_MINIMUM_LEVEL
+			};
+			PractRand::RNGs::LightWeight::arbee internal_rng; // round corner-cases randomly to preserve distribution
+			//int lowest_level;
+			struct LevelData {
+				struct SampleData {
+					Uint64 weight;
+					Classification cat;
+					Index index;
+				};
+				SampleData samples[SAMPLES_KEPT];
+				long num_samples;
+				long parity;
+				long carry_data[6 + 1 + MAX_LEVELS];//replace with some kind of dynamic allocation?
+				Word *storage;
+
+				long threshold_low, threshold_high;
+				std::vector<long> count_at_weight;//number of commons at each hamming weight from theshold_low to threshold_high, inclusive on both ends
+				std::map<long, long> outliers;
+
+				//blocks have hamming wieght HW such that threshold_low <= HW <= threshold_high
+				//anything with hamming weight below threshold_low gets redirected to outliers ; that's probably a failure though, since any such should be REALLY rare
+				//if samples overflow then threshold_high is reduced until there is at least 1/16th of SAMPLES_KEPT is available ; if that would drop threshold_high below threshold_low then autofail is set
+			};
+			LevelData level_data[MAX_LEVELS];
+			int minimum_level;
+			bool autofail;
+
+			//void make_room(unsigned long level);
+			static void sample_to_counts(unsigned long level, Word *sample, long counts[]);//returns hamming weight of entire region
+			//static long large_sample_to_counts(unsigned long level, TestBlock *blocks, unsigned long blocks_available, long counts[]);//returns number of testblocks used
+			static Classification counts_to_classification(unsigned long level, long counts[]);
+			void handle_sample(unsigned long level, Word *sample);
+			//void handle_next_level(unsigned long level, Word *sample, )
+		public:
+			LHWSCN(unsigned long _minimum_level);
+			~LHWSCN();
+			virtual void init(PractRand::RNGs::vRNG *known_good);
+			//virtual void deinit();
+			//virtual std::string get_name() const;
+			//virtual void get_results(std::vector<TestResult> &results);
+			//virtual int get_blocks_to_repeat() const;//number needed varies depending upon MAX_LEVELS, unless I add some kind of internal buffering or accumulation
 
 			virtual void test_blocks(TestBlock *data, int numblocks);
 		};

@@ -1,8 +1,5 @@
 namespace PractRand {
 	namespace Tests {
-		/*
-			to do:
-		*/
 		class mod3_simple : public TestBaseclass {
 		public:
 			virtual void init(PractRand::RNGs::vRNG *known_good);

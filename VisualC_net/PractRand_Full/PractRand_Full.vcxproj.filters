@@ -57,19 +57,10 @@
     <ClCompile Include="..\..\src\RNGs\jsf.cpp">
       <Filter>Source Files\RNGs</Filter>
     </ClCompile>
-    <ClCompile Include="..\..\src\RNGs\mt19937.cpp">
-      <Filter>Source Files\RNGs</Filter>
-    </ClCompile>
     <ClCompile Include="..\..\src\RNGs\sfc.cpp">
       <Filter>Source Files\RNGs</Filter>
     </ClCompile>
-    <ClCompile Include="..\..\src\RNGs\other\fibonacci.cpp">
-      <Filter>Source Files\RNGs\other</Filter>
-    </ClCompile>
     <ClCompile Include="..\..\src\RNGs\other\indirection.cpp">
-      <Filter>Source Files\RNGs\other</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\src\RNGs\other\mult.cpp">
       <Filter>Source Files\RNGs\other</Filter>
     </ClCompile>
     <ClCompile Include="..\..\src\RNGs\other\simple.cpp">
@@ -87,9 +78,6 @@
     <ClCompile Include="..\..\src\RNGs\trivium.cpp">
       <Filter>Source Files\RNGs</Filter>
     </ClCompile>
-    <ClCompile Include="..\..\src\RNGs\xsm.cpp">
-      <Filter>Source Files\RNGs</Filter>
-    </ClCompile>
     <ClCompile Include="..\..\src\platform_specifics.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
@@ -102,11 +90,32 @@
     <ClCompile Include="..\..\src\non_uniform.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\..\src\tests.cpp">
+    <ClCompile Include="..\..\src\tests_other.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\..\src\RNGs\rarns.cpp">
+    <ClCompile Include="..\..\src\tests_core.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\RNGs\other\oddball.cpp">
+      <Filter>Source Files\RNGs\other</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\RNGs\other\mt19937.cpp">
+      <Filter>Source Files\RNGs\other</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\RNGs\other\lcgish.cpp">
+      <Filter>Source Files\RNGs\other</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\RNGs\other\cbuf.cpp">
+      <Filter>Source Files\RNGs\other</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\RNGs\mrsf.cpp">
       <Filter>Source Files\RNGs</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\RNGs\mrc.cpp">
+      <Filter>Source Files\RNGs</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\src\xbg_helpers.cpp">
+      <Filter>Source Files</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
@@ -129,9 +138,6 @@
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="..\..\include\PractRand\rng_helpers.h">
-      <Filter>Header Files</Filter>
-    </ClInclude>
-    <ClInclude Include="..\..\include\PractRand\rng_internals.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="..\..\include\PractRand\sha2.h">
@@ -161,9 +167,6 @@
     <ClInclude Include="..\..\include\PractRand\RNGs\jsf64.h">
       <Filter>Header Files\RNGs</Filter>
     </ClInclude>
-    <ClInclude Include="..\..\include\PractRand\RNGs\mt19937.h">
-      <Filter>Header Files\RNGs</Filter>
-    </ClInclude>
     <ClInclude Include="..\..\include\PractRand\RNGs\sfc16.h">
       <Filter>Header Files\RNGs</Filter>
     </ClInclude>
@@ -173,13 +176,7 @@
     <ClInclude Include="..\..\include\PractRand\RNGs\sfc64.h">
       <Filter>Header Files\RNGs</Filter>
     </ClInclude>
-    <ClInclude Include="..\..\include\PractRand\RNGs\other\fibonacci.h">
-      <Filter>Header Files\RNGs\other</Filter>
-    </ClInclude>
     <ClInclude Include="..\..\include\PractRand\RNGs\other\indirection.h">
-      <Filter>Header Files\RNGs\other</Filter>
-    </ClInclude>
-    <ClInclude Include="..\..\include\PractRand\RNGs\other\mult.h">
       <Filter>Header Files\RNGs\other</Filter>
     </ClInclude>
     <ClInclude Include="..\..\include\PractRand\RNGs\other\simple.h">
@@ -216,12 +213,6 @@
       <Filter>Header Files\RNGs</Filter>
     </ClInclude>
     <ClInclude Include="..\..\include\PractRand\RNGs\sha2_based_pool.h">
-      <Filter>Header Files\RNGs</Filter>
-    </ClInclude>
-    <ClInclude Include="..\..\include\PractRand\RNGs\xsm32.h">
-      <Filter>Header Files\RNGs</Filter>
-    </ClInclude>
-    <ClInclude Include="..\..\include\PractRand\RNGs\xsm64.h">
       <Filter>Header Files\RNGs</Filter>
     </ClInclude>
     <ClInclude Include="..\..\include\PractRand\RNGs\all.h">
@@ -272,14 +263,41 @@
     <ClInclude Include="..\..\include\PractRand\Tests\Birthday.h">
       <Filter>Header Files\Tests</Filter>
     </ClInclude>
-    <ClInclude Include="..\..\include\PractRand\RNGs\rarns16.h">
+    <ClInclude Include="..\..\include\PractRand\RNGs\efiix8min.h">
       <Filter>Header Files\RNGs</Filter>
     </ClInclude>
-    <ClInclude Include="..\..\include\PractRand\RNGs\rarns32.h">
+    <ClInclude Include="..\..\include\PractRand\RNGs\other\oddball.h">
+      <Filter>Header Files\RNGs\other</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\include\PractRand\RNGs\other\mt19937.h">
+      <Filter>Header Files\RNGs\other</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\include\PractRand\RNGs\other\lcgish.h">
+      <Filter>Header Files\RNGs\other</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\include\PractRand\RNGs\other\cbuf.h">
+      <Filter>Header Files\RNGs\other</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\include\PractRand\Tests\permutation.h">
+      <Filter>Header Files\Tests</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\include\PractRand\RNGs\mrc16.h">
       <Filter>Header Files\RNGs</Filter>
     </ClInclude>
-    <ClInclude Include="..\..\include\PractRand\RNGs\rarns64.h">
+    <ClInclude Include="..\..\include\PractRand\RNGs\mrc32.h">
       <Filter>Header Files\RNGs</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\include\PractRand\RNGs\mrc64.h">
+      <Filter>Header Files\RNGs</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\include\PractRand\RNGs\mrsf32.h">
+      <Filter>Header Files\RNGs</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\include\PractRand\RNGs\mrsf64.h">
+      <Filter>Header Files\RNGs</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\include\PractRand\xbg_helpers.h">
+      <Filter>Header Files</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>

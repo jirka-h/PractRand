@@ -39,9 +39,6 @@
     <ClCompile Include="..\src\RNGs\jsf.cpp">
       <Filter>Source Files\RNGs</Filter>
     </ClCompile>
-    <ClCompile Include="..\src\RNGs\mt19937.cpp">
-      <Filter>Source Files\RNGs</Filter>
-    </ClCompile>
     <ClCompile Include="..\src\RNGs\sfc.cpp">
       <Filter>Source Files\RNGs</Filter>
     </ClCompile>
@@ -52,9 +49,6 @@
       <Filter>Source Files\RNGs</Filter>
     </ClCompile>
     <ClCompile Include="..\src\RNGs\trivium.cpp">
-      <Filter>Source Files\RNGs</Filter>
-    </ClCompile>
-    <ClCompile Include="..\src\RNGs\xsm.cpp">
       <Filter>Source Files\RNGs</Filter>
     </ClCompile>
     <ClCompile Include="..\src\platform_specifics.cpp">
@@ -71,6 +65,15 @@
     </ClCompile>
     <ClCompile Include="..\src\math.cpp">
       <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\xbg_helpers.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\RNGs\mrc.cpp">
+      <Filter>Source Files\RNGs</Filter>
+    </ClCompile>
+    <ClCompile Include="..\src\RNGs\mrsf.cpp">
+      <Filter>Source Files\RNGs</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
@@ -92,9 +95,6 @@
     <ClInclude Include="..\include\PractRand\rng_helpers.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="..\include\PractRand\rng_internals.h">
-      <Filter>Header Files</Filter>
-    </ClInclude>
     <ClInclude Include="..\include\PractRand\sha2.h">
       <Filter>Header Files</Filter>
     </ClInclude>
@@ -111,9 +111,6 @@
       <Filter>Header Files\RNGs</Filter>
     </ClInclude>
     <ClInclude Include="..\include\PractRand\RNGs\jsf64.h">
-      <Filter>Header Files\RNGs</Filter>
-    </ClInclude>
-    <ClInclude Include="..\include\PractRand\RNGs\mt19937.h">
       <Filter>Header Files\RNGs</Filter>
     </ClInclude>
     <ClInclude Include="..\include\PractRand\RNGs\arbee.h">
@@ -146,12 +143,6 @@
     <ClInclude Include="..\include\PractRand\RNGs\trivium.h">
       <Filter>Header Files\RNGs</Filter>
     </ClInclude>
-    <ClInclude Include="..\include\PractRand\RNGs\xsm32.h">
-      <Filter>Header Files\RNGs</Filter>
-    </ClInclude>
-    <ClInclude Include="..\include\PractRand\RNGs\xsm64.h">
-      <Filter>Header Files\RNGs</Filter>
-    </ClInclude>
     <ClInclude Include="..\include\PractRand\RNGs\all.h">
       <Filter>Header Files\RNGs</Filter>
     </ClInclude>
@@ -159,6 +150,21 @@
       <Filter>Header Files\RNGs</Filter>
     </ClInclude>
     <ClInclude Include="..\include\PractRand\RNGs\salsa.h">
+      <Filter>Header Files\RNGs</Filter>
+    </ClInclude>
+    <ClInclude Include="..\include\PractRand\RNGs\mrc16.h">
+      <Filter>Header Files\RNGs</Filter>
+    </ClInclude>
+    <ClInclude Include="..\include\PractRand\RNGs\mrc32.h">
+      <Filter>Header Files\RNGs</Filter>
+    </ClInclude>
+    <ClInclude Include="..\include\PractRand\RNGs\mrc64.h">
+      <Filter>Header Files\RNGs</Filter>
+    </ClInclude>
+    <ClInclude Include="..\include\PractRand\RNGs\mrsf32.h">
+      <Filter>Header Files\RNGs</Filter>
+    </ClInclude>
+    <ClInclude Include="..\include\PractRand\RNGs\mrsf64.h">
       <Filter>Header Files\RNGs</Filter>
     </ClInclude>
   </ItemGroup>
