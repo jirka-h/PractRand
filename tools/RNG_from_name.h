@@ -158,10 +158,10 @@ namespace PractRand {
  				"isaac64x256", "isaac32x256",
 				"chacha(8)", "salsa(8)",
 				"arbee",
-				"xsm64", "xsm32", "xsm16",
-				"jsf64", "jsf32", 
+				//xsm* and rarns* were removed in 0.96 (their registrations
+				//are commented out below); they must stay off this list
+				"jsf64", "jsf32",
 				"sfc64", "sfc32", "sfc16",
-				"rarns64", "rarns32", "rarns16",
 				"mrsf64", "mrsf32",
 				"mrc64", "mrc32", "mrc16",
 				NULL
