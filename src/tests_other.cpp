@@ -5637,8 +5637,10 @@ static PractRand::TestResult ns3_skewed_result(std::string name, double score, d
 NS3_ATTR_ALWAYS_INLINE inline
 double PractRand::Tests::NearSeq3::_basic_hw_scoring_function(std::vector<double> &pdf, std::vector<double> &cdf, long hw) {
 	if (hw >= pdf.size()) hw = ((pdf.size() - 1) << 1) - hw;
-	//get_hamming_weight_chances() stores subnormal doubles down to about 2^-1070 and flushes
-	//smaller chances to 0, where std::log would make the score infinite.
+	//For tables above 128 bits, get_hamming_weight_chances() stores subnormal doubles down
+	//to about 2^-1070 and flushes smaller chances to 0, where std::log would make the score
+	//infinite.  (The 64- and 128-bit tables use the exact long-double branch and never flush;
+	//the fallback below is unreachable for them and harmless.)
 	if (cdf[hw] == 0) return neg_log_binomial_half_cdf((long(cdf.size()) - 1) * 2, hw);
 	//return -std::log(pdf[hw]);
 	return -std::log(cdf[hw]);
@@ -5830,7 +5832,8 @@ long PractRand::Tests::NearSeq3::PerSizeData::do_scoring(ScoringData &data, bool
 		// because cdf[T] - cdf[T-1] can round a hair away from pdf[T].  The variance of a one-weight
 		// range then comes out near 1e-30 instead of 0, and the scale would blow up.
 		// The range also carries nothing when the threshold has sunk below the table's usable
-		// resolution: get_hamming_weight_chances() stores subnormal doubles down to about 2^-1070,
+		// resolution: for tables above 128 bits get_hamming_weight_chances() stores subnormal
+		// doubles down to about 2^-1070,
 		// so on input whose blocks carry a constant low Hamming weight the threshold cascade can
 		// rest on a subnormal cdf[threshold]; its reciprocal then overflows to infinity and every
 		// p below would go NaN, which reached RNG_test as a "garbage p-value" abort.  A denominator
@@ -6205,21 +6208,21 @@ void PractRand::Tests::NearSeq3::get_results(std::vector<TestResult> &results) {
 				//results.push_back(TestResult("NS3[" + sis + ":f]" + "{" + std::to_string(psd.count) + "/" + std::to_string(long(e)) + "}", n, math_normaldist_to_suspicion(n), TestResult::TYPE_BAD_S, 0.5 / (1.0 + si)));
 			}
 			if (!hw_variance) continue;
+			// A core_variance above zero but below 2^-500 is a real core score decayed
+			// by hundreds of empty-core epochs, not a usable one: dividing skew by
+			// variance^1.5 there goes 0/0 = NaN.  Treat it as absent.
+			const bool core_present = core_variance >= std::ldexp(1.0, -500);
 			double hw_scale = 1.0 / std::sqrt(hw_variance);
 			score_hw_pre *= hw_scale;
-			score_hw_core = core_variance > 0 ? score_hw_core / std::sqrt(core_variance) : 0;
+			score_hw_core = core_present ? score_hw_core / std::sqrt(core_variance) : 0;
 			score_hw_post *= hw_scale;
 			// Adjacent samples' terms are correlated, so their covariance joins the variance.
 			const double both_variance = hw_variance + pair_cov_hw_both;
 			score_hw_both /= std::sqrt(both_variance);
 			const double hw_skew = skew_hw_both / (both_variance * std::sqrt(both_variance));
-			const double core_skew = core_variance > 0
+			const double core_skew = core_present
 				? skew_hw_core / (core_variance * std::sqrt(core_variance)) : 0;
-			// the core block and the blocks around it are independent, so the cumulants add;
-			// when no epoch produced a core score (the core ranges were untestable, e.g.
-			// subnormal-CDF thresholds), hw:all- is just hw:both and must not be divided
-			// by sqrt(1.25) it no longer carries
-			const bool core_present = core_variance > 0;
+			// the core block and the blocks around it are independent, so the cumulants add
 			const double all_skew = core_present
 				? (hw_skew + 0.125 * core_skew) / (1.25 * std::sqrt(1.25)) : hw_skew;
 			//results.push_back(TestResult("NS3[" + sis + ":hw:pre]" + history_string, score_hw_pre, -math_normaldist_to_suspicion(score_hw_pre), TestResult::TYPE_BAD_S, 0.05 / std::sqrt(1.0 + si)));
@@ -6227,14 +6230,21 @@ void PractRand::Tests::NearSeq3::get_results(std::vector<TestResult> &results) {
 				results.push_back(ns3_skewed_result("NS3[" + sis + ":hw:core]" + history_string, score_hw_core, core_skew, 0.2 / std::sqrt(1.0 + si)));
 			}
 			else {
-				// no core score exists: say so instead of reporting a normal-looking result
+				// no usable core score exists (untestable core ranges, e.g. subnormal-CDF
+				// thresholds): flag the row TYPE_UNKNOWN, which default output does not show
+				// (p = 0.5, never marked; -a show-all prints it with a blank p column) rather
+				// than reporting a normal-looking result
 				results.push_back(TestResult("NS3[" + sis + ":hw:core]" + history_string, 0, 0, TestResult::TYPE_UNKNOWN, 0.2 / std::sqrt(1.0 + si)));
 			}
 			//results.push_back(TestResult("NS3[" + sis + ":hw:post]" + history_string, score_hw_post, -math_normaldist_to_suspicion(score_hw_post), TestResult::TYPE_BAD_S, 0.05 / std::sqrt(1.0 + si)));
 			results.push_back(ns3_skewed_result("NS3[" + sis + ":hw:both]" + history_string, score_hw_both, hw_skew, 0.5 / std::sqrt(1.0 + si)));
-			const double score_hw_all = core_present
-				? (score_hw_both + 0.5 * score_hw_core) / std::sqrt(1.25) : score_hw_both;
-			results.push_back(ns3_skewed_result("NS3[" + sis + ":hw:all-]" + history_string, score_hw_all, all_skew, 0.2 / std::sqrt(1.0 + si)));
+			if (core_present) {
+				const double score_hw_all = (score_hw_both + 0.5 * score_hw_core) / std::sqrt(1.25);
+				results.push_back(ns3_skewed_result("NS3[" + sis + ":hw:all-]" + history_string, score_hw_all, all_skew, 0.2 / std::sqrt(1.0 + si)));
+			}
+			// when the core is absent, hw:all- is skipped entirely: pushing hw:both's
+			// statistics again under another name would print a byte-identical FAIL line
+			// and double-count the evidence in the opt-in metatest
 
 			if (!pd_variance) continue;
 			history_string = "";// "{" + std::to_string(psd.old_thresholds.size()) + /*"," + std::to_string(long(pd_variance)) +*/ "}";
