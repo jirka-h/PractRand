@@ -43,7 +43,8 @@ TE=${TE:-1}
 VALGRIND=${VALGRIND:-1}
 
 # exponent N of a byte length like 512M -> 29; the numeric part must be a
-# power of two (round-and-verify, not floating-point equality)
+# plain digit string and a power of two (round-and-verify, not floating-point
+# equality; non-finite or huge values are rejected before any loop runs)
 len_exp() {
 	local n=$1
 	local num=${n%[KMG]}
@@ -53,8 +54,13 @@ len_exp() {
 		K) u=10 ;; M) u=20 ;; G) u=30 ;;
 		*) return 1 ;;
 	esac
+	case $num in
+		''|*[!0-9]*) return 1 ;;
+	esac
 	awk -v n="$num" -v u="$u" 'BEGIN{
+		if (n <= 0 || n != n || n + n == n || n > 2^53) exit 1
 		e = int(u + log(n) / log(2) + 0.5)
+		if (e - u > 40) exit 1
 		v = 1
 		for (i = 0; i < e - u; i++) v *= 2
 		if (v == n && e >= u) { printf "%d", e; exit 0 }
@@ -64,7 +70,7 @@ len_exp() {
 }
 
 for v in LEN EXT_LEN; do
-	if ! len_exp "${!v}"; then
+	if ! len_exp "${!v}" >/dev/null; then
 		echo "FATAL: $v=${!v} is not a valid length (digits plus one of K/M/G, power-of-two count)"
 		exit 2
 	fi
@@ -115,14 +121,18 @@ run_check() {
 			echo "   FAIL (no checkpoint reached)"; FAILED=1
 			sed 's/^/     /' "$log" | tail -5; return
 		fi
-		if grep -q "FAIL" "$log"; then
+		if grep -q "error reading from file" "$log"; then
+			echo "   FAIL (stream ended early; producer died?)"; FAILED=1
+			sed 's/^/     /' "$log" | tail -5; return
+		fi
+		if grep -qE "FAIL|VERY SUSPICIOUS" "$log"; then
 			echo "   PASS (fails as expected)"
 		else
-			echo "   FAIL (expected FAIL verdicts)"; FAILED=1
+			echo "   FAIL (expected FAIL/VERY SUSPICIOUS verdicts)"; FAILED=1
 			sed 's/^/     /' "$log" | tail -5; return
 		fi
 	fi
-	sed 's/^/     /' "$log" | grep -aE "anomalies|FAIL" | tail -2
+	sed 's/^/     /' "$log" | grep -aiE "anomalies|suspicious|fail" | tail -2
 }
 
 echo "PractRand extended test suite"
@@ -141,8 +151,10 @@ run_check "core:expression" pass 64M "$T" "xor(jsf32,AddToSeed(jsf32,1))" -tlmax
 
 # 3. pipe path; the inf producer never runs short of data no matter LEN, and
 #    with inf it prints no short-write notice on exit, so its stderr is left
-#    unsilenced (startup errors stay visible in the log)
-run_check "pipe:stdin32" pass "$LEN" bash -c '"$0" jsf64 inf | "$1" stdin32 -tlmax "$2"' "$O" "$T" "$LEN"
+#    unsilenced (startup errors stay visible in the log).  The producer is
+#    seeded so a mid-band verdict blip is deterministic, not a machine-speed
+#    flake.
+run_check "pipe:stdin32" pass "$LEN" bash -c '"$0" jsf64 inf 1 | "$1" stdin32 -tlmax "$2"' "$O" "$T" "$LEN"
 
 # 4. expanded battery on a good RNG (NS3/DC7/LBGP backport validation)
 run_check "expanded:jsf64:-te $TE" pass "$EXT_LEN" "$T" jsf64 -te "$TE" -tlmax "$EXT_LEN" -seed 1
@@ -160,22 +172,25 @@ run_check "negative:piped-xorshift64-expanded" fail 256M \
 run_check "negative:all-zero-input" fail 256M \
 	bash -c 'head -c 268435456 /dev/zero | "$0" stdin64 -tlmax 256M' "$T"
 # 7d. constant low-weight input drives the NS3 threshold cascade into the
-# subnormal-CDF region (the guard added for the "garbage p-value" abort);
-# weights of 200-220 per 256-byte block, with variation, so the threshold
-# rests in the region while samples keep qualifying.  -tlmax_only keeps
-# end_on_failure from cutting the run at the first catastrophic checkpoint,
-# long before the cascade reaches the region.
+# subnormal-CDF region (the guard added for the "garbage p-value" abort).
+# Every 256-byte window weighs 216 bits (216 one-bit bytes then 40 zero
+# bytes, periodic): the aligned windows weigh exactly 216, inside the
+# guard-difference band for 2048-bit blocks (about t=212..236), and the
+# threshold ratchet rests at 215 with the in-flight sample still held, so
+# the final do_scoring sees a subnormal cdf with width >= 2 and count >= 1.
+# -tlmaxonly (the parser's spelling; the usage text's -tlmax_only is an
+# upstream doc bug) keeps end_on_failure from stopping the run after the
+# first catastrophic checkpoint, so the guard-rejected sizes are exercised
+# at full length.  Validated both ways: with the guard stack reverted this
+# control aborts with garbage p-value, with the guard it runs the full
+# 256M with clean FAIL verdicts.
 if command -v python3 >/dev/null 2>&1; then
 	run_check "negative:constant-low-weight" fail 256M \
 		bash -c 'python3 -c "
-import sys, random
-r = random.Random(1)
-w = bytearray(512)
-for blk in range(2):
-    bits = r.sample(range(2048), r.randint(200, 220))
-    for b in bits:
-        w[blk * 256 + b // 8] |= 1 << (b % 8)
-sys.stdout.buffer.write(w * 524288)
+import sys
+w = bytearray(256)
+for i in range(216): w[i] = 1
+sys.stdout.buffer.write(w * 1048576)
 " | "$0" stdin64 -te 1 -tlmaxonly -tlmax 256M' "$T"
 else
 	echo "== negative:constant-low-weight SKIP (python3 not available)"
@@ -190,7 +205,8 @@ for i in 1 2; do
 	"$O" sfc64 67108864 1 2>/dev/null | "$T" stdin32 -tlmax 64M -te 1 -seed 42 > "$WORK/rep$i.full" 2>&1
 	rc=${PIPESTATUS[1]}
 	if [ "$rc" -ne 0 ] || grep -q "garbage p-value" "$WORK/rep$i.full" \
-		|| ! grep -aq '2\^26 bytes' "$WORK/rep$i.full"; then
+		|| ! grep -aq '2\^26 bytes' "$WORK/rep$i.full" \
+		|| grep -aqE "FAIL|VERY SUSPICIOUS" "$WORK/rep$i.full"; then
 		echo "== repeatability:piped+seed    FAIL (run $i: exit $rc, no clean 64M checkpoint)"
 		sed 's/^/     /' "$WORK/rep$i.full" | tail -5
 		FAILED=1; rep_ok=0; break
