@@ -260,6 +260,13 @@ them.
   `fedpkg build` builds what was pushed, and it checks remote-tracking
   refs; after pushing to a non-`origin` URL run `git fetch origin` to
   avoid a spurious "unpushed changes" error.
+- `Epoch: 1` in the spec is required and must never be removed:
+  upstream 0.951 means 0.95.1, and RPM version comparison sorts 0.951
+  above 0.96 (GNU `sort -V` agrees). Without the epoch, dnf/rpm treat
+  0.96 as a downgrade, and rpmdeplint `check/upgrade` fails (observed
+  on the EPEL 10.3 update). Koji's NVR uniqueness check ignores the
+  epoch, so rebuilding the same version-release requires a Release
+  bump; the first epoch builds are `1:0.96-6.*`.
 - s390x needs the endianness `sed` in `%prep`; docs are CRLF and use
   `dos2unix`; man pages are generated with
   `help2man --no-info --no-discard-stderr` (there is no Texinfo manual
