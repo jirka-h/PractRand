@@ -882,9 +882,9 @@ int main(int argc, char **argv) {
 			std::printf("                  generation.  The thread count is fixed by the test set, not\n");
 			std::printf("                  the number of cores: the core set with default foldings uses\n");
 			std::printf("                  6 test threads, plus the main thread that generates the data;\n");
-			std::printf("                  the -tf and -te options change that number.  There is no\n");
-			std::printf("                  option to set it.  On a machine with more cores than test\n");
-			std::printf("                  threads, the extra cores simply have no work; on a machine\n");
+			std::printf("                  the -tf and -te options can raise or lower that number.  There\n");
+			std::printf("                  is no option to set it.  On a machine with more cores than\n");
+			std::printf("                  test threads, the extra cores are not utilized; on a machine\n");
 			std::printf("                  with fewer, the threads share the cores.  In either case the\n");
 			std::printf("                  main thread's serial data generation caps the speedup.\n");
 			std::printf("                  Note that interim results are displayed only after the minimum\n");
