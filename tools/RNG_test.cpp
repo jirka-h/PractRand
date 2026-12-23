@@ -846,7 +846,9 @@ int main(int argc, char **argv) {
 			std::printf("                 lengths that were explicitly requested (by tlshow).\n");
 			std::printf("                 See notes on lengths for details on how to express the length\n");
 			std::printf("                 you want.\n");
-			std::printf("                 The default minimum is 1.5 seconds (-tlmin 1.5s).\n");
+			std::printf("                 The default minimum is 1.5 seconds (-tlmin 1.5s), so on fast\n");
+			std::printf("                 machines early checkpoints may be skipped.  Use an explicit\n");
+			std::printf("                 length to get the same checkpoints on any machine.\n");
 			std::printf("  -tlmax LENGTH  sets the maximum test length to LENGTH.  The tests will stop\n");
 			std::printf("                 after that much data.  See notes on lengths for details on how\n");
 			std::printf("                 to express the length you want.\n");
@@ -860,7 +862,11 @@ int main(int argc, char **argv) {
 			std::printf("                 lengths you want.\n");
 			std::printf("  -tlfail        Halts testing after interim results are displayed if those\n");
 			std::printf("                 results include any failures. (default)\n");
-			std::printf("  -tlmaxonly     The opposite of -tlfail\n");
+			std::printf("  -tlmaxonly     The opposite of -tlfail: test to -tlmax even after failures.\n");
+			std::printf("                 This also suppresses all interim result tables, which makes\n");
+			std::printf("                 the output independent of machine speed and identical between\n");
+			std::printf("                 single-threaded and multithreaded runs (apart from the time\n");
+			std::printf("                 column).\n");
 			std::printf("results table format option:\n");
 			std::printf("  -table_wide       wide results tables with additional columns\n");
 			std::printf("  -table_narrow     uses no more than 79 characters per line (default)\n");
@@ -868,8 +874,20 @@ int main(int argc, char **argv) {
 			//           12345678901234567890123456789012345678901234567890123456789012345678901234567890
 			std::printf("  -table_alterntive uses <= 79 characters per line, but experimental format\n");
 			std::printf("other options:\n");
-			std::printf("  -multithreaded  enables multithreaded testing.  Typically up to ~6 cores can\n");
-			std::printf("                  be usefully used at once.\n");
+			std::printf("  -multithreaded  enables multithreaded testing.  Each test runs in its own\n");
+			std::printf("                  thread, but every test sees the same data in the same order as\n");
+			std::printf("                  in single-threaded mode, so results at a given test length are\n");
+			std::printf("                  identical.  The RNG stream itself is generated on the main\n");
+			std::printf("                  thread, so extra cores speed up test evaluation, not data\n");
+			std::printf("                  generation.  Typically up to ~6 cores can be usefully used at once.\n");
+			std::printf("                  Note that interim results are displayed only after the minimum\n");
+			std::printf("                  test length has been reached.  With the default time-based\n");
+			std::printf("                  minimum (1.5 seconds), a fast multithreaded run can pass early\n");
+			std::printf("                  power-of-two checkpoints before they are armed, so it may show\n");
+			std::printf("                  fewer interim tables than a single-threaded run.  The final\n");
+			std::printf("                  results are unaffected.  For logs that do not depend on machine\n");
+			std::printf("                  speed, use a data-based -tlmin, explicit -tlshow checkpoints,\n");
+			std::printf("                  or -tlmaxonly for the final table only.\n");
 			std::printf("  -no_metatest    disables experimental meta-test option.  (default)\n");
 			std::printf("  -do_metatest    enables experimental meta-test option.  After each results \n");
 			std::printf("                  summary a metatest will be performed on it.\n");
