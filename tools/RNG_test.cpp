@@ -879,7 +879,14 @@ int main(int argc, char **argv) {
 			std::printf("                  in single-threaded mode, so results at a given test length are\n");
 			std::printf("                  identical.  The RNG stream itself is generated on the main\n");
 			std::printf("                  thread, so extra cores speed up test evaluation, not data\n");
-			std::printf("                  generation.  Typically up to ~6 cores can be usefully used at once.\n");
+			std::printf("                  generation.  The number of worker threads is fixed by the\n");
+			std::printf("                  test set, not by the number of cores: each major test gets\n");
+			std::printf("                  its own thread, the minor tests share one, and the folding\n");
+			std::printf("                  (-tf) and expanded (-te) options change how many test objects\n");
+			std::printf("                  exist.  There is no option to set the thread count.\n");
+			std::printf("                  Typically up to ~6 cores can be usefully used at once;\n");
+			std::printf("                  extra cores stay idle, and the main thread's serial data\n");
+			std::printf("                  generation caps the speedup.\n");
 			std::printf("                  Note that interim results are displayed only after the minimum\n");
 			std::printf("                  test length has been reached.  With the default time-based\n");
 			std::printf("                  minimum (1.5 seconds), a fast multithreaded run can pass early\n");
