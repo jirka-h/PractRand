@@ -244,8 +244,24 @@ int main(int argc, char **argv) {
 			std::exit(0);
 		}
 		std::printf("usage: %s    (benchmarks all recommended PRNGs)\n", name);
-		std::printf("or: %s --help    (displays this message)\n", name);
-		std::printf("or: %s --version    (displays version information)\n", name);
+		std::printf("   or: %s --help    (displays this message)\n", name);
+		std::printf("   or: %s --version    (displays version information)\n", name);
+		std::printf("\n");
+		std::printf("Benchmarks all recommended PRNGs in PractRand plus a few candidate\n");
+		std::printf("RNGs, and the entropy pool input paths.  For each RNG it prints:\n");
+		std::printf("\n");
+		std::printf("  lightweight GB/s : polymorphic GB/s : seedings/sec : RNG name\n");
+		std::printf("\n");
+		std::printf("  lightweight GB/s   output speed through the light-weight wrapper\n");
+		std::printf("  polymorphic GB/s   output speed through the polymorphic (vRNG) wrapper\n");
+		std::printf("  seedings/sec       how quickly the RNG can be constructed and seeded,\n");
+		std::printf("                     in thousands of seedings per second\n");
+		std::printf("\n");
+		std::printf("Speeds are measured in GB/s using 1 MiB blocks, each measurement runs for\n");
+		std::printf("about a second, so a full run takes a couple of minutes.  The output has\n");
+		std::printf("two sections: random number generation speeds, then entropy pool input\n");
+		std::printf("speeds.  Results vary between runs and machines; compare only runs from\n");
+		std::printf("the same machine and conditions.\n");
 		std::exit(0);
 	}
 

@@ -63,23 +63,42 @@ bool interpret_seed(const std::string &seedstr, Uint64 &seed) {
 	return true;
 }
 void print_usage(const char *program_name) {
-	std::cerr << "usage:\n\t" << program_name << " RNG_name bytes_to_output [64bit_hexadecimal_seed]\n";
-	std::cerr << "  example:\n\t" << program_name << " jsf32 16\n";
-	std::cerr << "  prints 16 bytes using the jsf32 RNG with a randomly chosen seed, with an \n";
-	std::cerr << "    error message if fewer than 16 bytes were successfully outputted.\n";
-	std::cerr << "usage:\n\t" << program_name << " RNG_name inf [64bit_hexadecimal_seed]\n";
-	std::cerr << "  as above, but it prints indefinitely, with no error message when aborted\n";
-	std::cerr << "usage:\n\t" << program_name << " num_rngs_in_set RNG_set\n";
-	std::cerr << "  Will print the number of RNGs in a particular list of RNGs.\n";
-	//            01234567890123456789012345678901234567890123456789012345678901234567890123456789
-	std::cerr << "  Supported RNG sets: recommended_rngs, nonrecommended_rngs, nonrecommended_rngs_simple, nonrecommended_rngs_lcgish, nonrecommended_rngs_cbuf, nonrecommended_rngs_indirect, and nonrecommended_rngs_oddball.\n";
-	std::cerr << "usage:\n\t" << program_name << " RNG_name name\n";
-	std::cerr << "  It prints the result of (RNG)->get_name()\n";
-	std::cerr << "  Which is often the same as the RNG_name parameter, but not always.\n";
-	std::cerr << "usage:\n\t" << program_name << " --version\n";
-	std::cerr << "  Will print the version number.\n";
-	std::cerr << "usage:\n\t" << program_name << " --help\n";
-	std::cerr << "  Will print this message.  So will any unrecognized command line.\n";
+	std::cerr << "usage: " << program_name << " RNG_name bytes_to_output [64bit_hexadecimal_seed]\n";
+	std::cerr << "   or: " << program_name << " RNG_name inf [64bit_hexadecimal_seed]\n";
+	std::cerr << "   or: " << program_name << " num_rngs_in_set RNG_set\n";
+	std::cerr << "   or: " << program_name << " RNG_name name\n";
+	std::cerr << "   or: " << program_name << " --version\n";
+	std::cerr << "   or: " << program_name << " --help\n";
+	std::cerr << "\n";
+	std::cerr << "Generates a stream of random bytes from any PractRand RNG, for use by other\n";
+	std::cerr << "programs.  Output is binary and goes to stdout.  The seed is a 64 bit\n";
+	std::cerr << "hexadecimal value (no 0x prefix, e.g. 0123456789abcdef); if omitted, a\n";
+	std::cerr << "random seed is chosen automatically.\n";
+	std::cerr << "\n";
+	std::cerr << "  RNG_name bytes_to_output [seed]\n";
+	std::cerr << "    Prints bytes_to_output bytes, and exits with an error if it cannot.\n";
+	std::cerr << "  RNG_name inf [seed]\n";
+	std::cerr << "    Prints forever; stops when killed or when the pipe is closed.\n";
+	std::cerr << "  num_rngs_in_set RNG_set\n";
+	std::cerr << "    Prints the number of RNGs in a named set.  Sets: recommended_rngs,\n";
+	std::cerr << "    nonrecommended_rngs, nonrecommended_rngs_simple, nonrecommended_rngs_lcgish,\n";
+	std::cerr << "    nonrecommended_rngs_cbuf, nonrecommended_rngs_indirect,\n";
+	std::cerr << "    nonrecommended_rngs_oddball.\n";
+	std::cerr << "  RNG_name name\n";
+	std::cerr << "    Prints the RNG's internal name, which is often the same as RNG_name\n";
+	std::cerr << "    but can differ, e.g. for parameterized or meta-RNG names.\n";
+	std::cerr << "\n";
+	std::cerr << "Examples:\n";
+	std::cerr << "  " << program_name << " jsf32 16\n";
+	std::cerr << "    prints 16 bytes from jsf32 (random seed)\n";
+	std::cerr << "  " << program_name << " hc256 65536 0123456789abcdef > random.bin\n";
+	std::cerr << "    writes 64 KiB from hc256 to random.bin, with a fixed seed\n";
+	std::cerr << "  " << program_name << " hc256 inf 0123456789abcdef | RNG_test stdin32 -tlmax 4G\n";
+	std::cerr << "    streams hc256 output into the statistical tests (use\n";
+	std::cerr << "    practrand-RNG_test in place of RNG_test on Fedora installs).\n";
+	std::cerr << "\n";
+	std::cerr << "Names of available RNGs are accepted in the same form as by RNG_test;\n";
+	std::cerr << "see the PractRand documentation for the list.\n";
 	exit(0);
 }
 
