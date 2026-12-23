@@ -252,8 +252,13 @@ int main(int argc, char **argv) {
 		std::printf("\n");
 		std::printf("  lightweight GB/s : polymorphic GB/s : seedings/sec : RNG name\n");
 		std::printf("\n");
-		std::printf("  lightweight GB/s   output speed through the light-weight wrapper\n");
-		std::printf("  polymorphic GB/s   output speed through the polymorphic (vRNG) wrapper\n");
+		std::printf("  lightweight GB/s   speed of the concrete RNG class: no virtual calls,\n");
+		std::printf("                     so the compiler can inline calls and the object is\n");
+		std::printf("                     smaller\n");
+		std::printf("  polymorphic GB/s   speed of the same algorithm through the abstract\n");
+		std::printf("                     PractRand::RNGs::vRNG interface, which lets code choose\n");
+		std::printf("                     or replace the RNG at runtime; both columns produce\n");
+		std::printf("                     identical output streams\n");
 		std::printf("  seedings/sec       how quickly the RNG can be constructed and seeded,\n");
 		std::printf("                     in thousands of seedings per second\n");
 		std::printf("\n");
